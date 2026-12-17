@@ -36,7 +36,20 @@ class CLI(unittest.TestCase):
             "json",
             status=1,
         )
-        self.assertEqual(json.loads(result)[0]["missing"], ["C"])
+        self.assertEqual(
+            json.loads(result),
+            [
+                {
+                    "ok": False,
+                    "expected": 4,
+                    "destination": 4,
+                    "missing": ["C"],
+                    "duplicates": {"B": 1},
+                    "unexpected": [],
+                    "changed": {},
+                }
+            ],
+        )
 
     def test_input_and_output(self):
         with TemporaryDirectory() as temp:

@@ -20,3 +20,18 @@ Describe the source guarantee, the event sequence and what should arrive. Use a 
 For a first contribution, try adding a test for a destination row that differs in two fields. Other useful examples include reordered columns, quoted multiline CSV values and identifiers with leading zeros.
 
 In the PR, explain why the change matters, how to run it, which tests passed and any limitations. Keep discussion respectful and specific. Contributors are responsible for understanding and reviewing all submitted code. Contributions are under the repository license.
+
+## Review checks
+
+Use Python 3.12 for the same quality checks as CI.
+
+```sh
+python -m pip install ruff==0.17.8 detect-secrets==1.5.0
+ruff check .
+ruff format --check .
+detect-secrets scan --no-verify
+```
+
+Review the scan locally. CI expects an empty results object. Scanning can miss secrets.
+The test matrix exercises Python 3.11 through 3.14. The integration job runs the synthetic dlt load.
+Maintainers decide whether to merge. See the [conduct policy](CODE_OF_CONDUCT.md) and [private reporting instructions](SECURITY.md).
