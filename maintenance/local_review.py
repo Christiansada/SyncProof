@@ -38,6 +38,8 @@ def local_model():
         model="openai/qwen2.5-coder:0.5b",
         base_url="http://127.0.0.1:19347/v1",
         api_key=SecretStr("local"),  # Loopback compatibility value, no credential.
+        input_cost_per_token=0.0,
+        output_cost_per_token=0.0,
         temperature=0,
         num_retries=0,
         timeout=60,
@@ -53,16 +55,19 @@ def local_model():
 
     def choose(rule):
         prompt = (
-            "Select the most relevant regression test for this change: "
-            + operations[rule]
-            + ".\n"
-            + "\n".join(f"{k}: {v}" for k, v in TESTS.items())
-            + "\nReturn just one key (identity, transaction, ordering, exceptions) or abstain."
+            "Which test is relevant? Answer with the option letter only.\n"
+            "A. SQL ON CONFLICT upsert: stale replay after deletion\n"
+            "B. Database commit: checkpoint crash recovery\n"
+            "C. SQL LIMIT or OFFSET pagination: tied page boundaries\n"
+            "D. Catch all exceptions: unexpected error propagation\n"
+            "E. Unknown operation\n"
+            f"Operation: {operations[rule]}\nAnswer:"
         )
         response = model.completion(
             messages=[Message(role="user", content=[TextContent(text=prompt)])]
         )
-        return response.message.content[0].text.strip().lower()
+        answer = response.message.content[0].text.strip().upper()
+        return dict(zip("ABCD", operations, strict=True)).get(answer, "abstain")
 
     return choose
 

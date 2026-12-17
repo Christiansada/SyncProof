@@ -77,3 +77,5 @@ gh pr diff 1 --repo Christiansada/SyncProof | maintenance/review-local.sh
 ```
 
 Replace 1 with the PR number. Review the results privately. The helper does not comment, execute patches, approve, merge or publish releases.
+
+In the first local smoke check, the model selected the matching category for two of four fixed prompts (upsert and commit). The adapter discarded the other two responses. On PR #1 both upsert locations suggested the same deletion replay test. These are reminders, including for cases already covered. Four menu prompts cannot establish accuracy on real reviews. Keep model feedback private until a maintainer has assessed false alarms on independent PRs.
