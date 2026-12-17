@@ -16,7 +16,7 @@
 <nav><a href="#lab">Dashboard</a><a href="guide.html">Docs</a><a href="https://pypi.org/project/syncproof/">PyPI ↗</a><a href="https://github.com/Christiansada/SyncProof">GitHub ↗</a></nav></header>
 <main>
 <section class="hero">
-<div><small><a class="version" href="https://github.com/Christiansada/SyncProof/releases/tag/v0.2.0">v0.2.0 ↗</a> &nbsp; OPEN SOURCE · PYTHON 3.11+</small>
+<div><small><a class="version" href="https://github.com/Christiansada/SyncProof/releases/tag/v0.2.1">v0.2.1 ↗</a> &nbsp; OPEN SOURCE · PYTHON 3.11+</small>
 <h1>Four orders in.<br>Four orders out.<br><em>One missing.</em></h1>
 <p>Both systems count four orders. The shipping list has B twice and skips C. SyncProof checks each ID to find missing, repeated and changed records.</p>
 <div class="actions"><a class="cta" href="#lab">Try the dashboard ↓</a><button class="copy" data-copy="pip install syncproof" aria-label="Copy pip install syncproof"><code>pip install syncproof</code> <span>⧉</span></button></div>
@@ -40,7 +40,7 @@
 <a class="intro" href="guide.html#reports">How to read results →</a> &nbsp; <a href="cases.json" download>Download all 12 recorded runs ↓</a></section>
 <section id="start"><small>02 / GET STARTED</small><h2>Run it locally</h2>
 <p>Install the Python package in a fresh virtual environment. The core command line runs without API keys or third-party libraries.</p>
-<pre>python -m pip install syncproof==0.2.0
+<pre>python -m pip install syncproof==0.2.1
 syncproof demo --policy guarded
 syncproof demo --format json --output report.json</pre>
 <p>Expect six passes, then exit code 1. The last command includes six deliberately broken runs. Use a new filename for each report.</p>

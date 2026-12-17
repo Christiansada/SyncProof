@@ -1,6 +1,6 @@
 # SyncProof roadmap
 
-[v0.2.0 on PyPI](https://pypi.org/project/syncproof/0.2.0/) · [Release notes](https://github.com/Christiansada/SyncProof/releases/tag/v0.2.0) · [User guide](https://christiansada.github.io/SyncProof/guide.html)
+[v0.2.1 on PyPI](https://pypi.org/project/syncproof/0.2.1/) · [Release notes](https://github.com/Christiansada/SyncProof/releases/tag/v0.2.1) · [User guide](https://christiansada.github.io/SyncProof/guide.html)
 
 SyncProof checks whether the records that arrived match the records you expected. It also supplies small reproducible failures for connector developers.
 
