@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "syncproof"
-version = "0.2.0rc1"
+version = "0.2.0"
 description = "Replay connector failures and reconcile source and destination snapshots"
 requires-python = ">=3.11"
 readme = "README.md"
@@ -13,9 +13,16 @@ authors = [{name="Christian Sada"}]
 
 [project.scripts]
 syncproof = "syncproof.__main__:main"
+syncproof-mcp = "syncproof.mcp_server:main"
 
 [tool.setuptools]
 packages = ["syncproof"]
 
 [project.optional-dependencies]
 demo = ["dlt[duckdb]==1.33.0","duckdb==2.0.1"]
+mcp = ["mcp>=1.12,<2"]
+
+[project.urls]
+Homepage = "https://christiansada.github.io/SyncProof/"
+Repository = "https://github.com/Christiansada/SyncProof"
+Issues = "https://github.com/Christiansada/SyncProof/issues"

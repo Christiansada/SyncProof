@@ -114,3 +114,27 @@ The example loads two synthetic REST pages through a dlt pipeline into temporary
 Start with the [contribution guide](CONTRIBUTING.md). Useful next steps include deletion marker expiry, cross-page updates and new snapshot adapters. Each needs a small example with a known answer. We welcome feedback from people who maintain real connectors. Please share only synthetic records.
 
 Maintained by [Christian Sada](https://github.com/Christiansada). Licensed under [Apache-2.0](LICENSE).
+
+## Connect an MCP client
+
+Install the optional server from the checkout in your virtual environment.
+
+```sh
+python -m pip install '.[mcp]'
+syncproof-mcp
+```
+
+The server waits for a stdio client. Configure your client to launch the absolute path to the installed executable. For clients using the mcpServers convention, replace the path below.
+
+```json
+{"mcpServers":{"syncproof":{"command":"/absolute/path/to/.venv/bin/syncproof-mcp"}}}
+```
+
+- Call `compare_snapshots` with `{"expected":[{"id":"A"},{"id":"B"}],"actual":[{"id":"B"},{"id":"B"}],"keys":["id"]}`. Expect missing A and one extra B. Use string values, up to 500 rows per side, 64 fields per row and eight key columns.
+- Call `replay_failure` with `{"case":"delete","policy":"naive"}`. The unexpected record is B. Repeat with `guarded` to see it stay deleted.
+
+The server accepts inline records and built-in scenarios. SQL and file paths remain outside the MCP interface. Clients can retain tool inputs and outputs. Use synthetic data.
+
+## Inspect a report
+
+Run `syncproof demo --format json > report.json`. The broken controls intentionally produce exit 1. Open the [dashboard](https://christiansada.github.io/SyncProof/#lab) and choose **Open JSON**. Files are read locally in the browser. See the [roadmap](ROADMAP.md) for current work.
