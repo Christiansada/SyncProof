@@ -35,3 +35,13 @@ detect-secrets scan --no-verify
 Review the scan locally. CI expects an empty results object. Scanning can miss secrets.
 The test matrix exercises Python 3.11 through 3.14. The integration job runs the synthetic dlt load.
 Maintainers decide whether to merge. See the [conduct policy](CODE_OF_CONDUCT.md) and [private reporting instructions](SECURITY.md).
+
+### Where to find feedback
+
+Open the pull request's Checks tab, then view the Actions run summary.
+
+- **Guardian** runs the installed executable outside the checkout. It checks the full set of synthetic outcomes including exact IDs, duplicate counts, changed fields and row totals. A missing broken control fails the check.
+- **Reviewer** points to up to 20 added lines that touch commits, paging, replay or broad exceptions. These prompts can also appear on correct code. Read the surrounding function before acting.
+- **Maintainer** suggests which reproduction to request and flags core changes without changed tests. Issue summaries run once this workflow is on the default branch.
+
+The two advisory roles use fixed rules. They cannot approve, edit or merge a pull request. They do not post issue comments. Every output from a contributor-controlled workflow requires inspection, especially when the PR changes the workflow itself.
