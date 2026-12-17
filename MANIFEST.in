@@ -1,0 +1,1 @@
+include docs/*.html docs/*.js docs/*.css docs/*.svg docs/*.png docs/*.json
