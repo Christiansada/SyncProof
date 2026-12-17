@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from . import compare
 
-CASES = ("ties", "retry", "crash", "stale")
+CASES = ("ties", "retry", "crash", "stale", "late", "delete")
 POLICIES = ("naive", "guarded")
 
 
@@ -37,6 +37,10 @@ def source(case):
                 pages[1][0] = ["B", 1]
             if case == "stale":
                 pages.append([["A", 1]])
+            if case == "late":
+                pages.append([["B", 2]])
+            if case == "delete":
+                pages.extend([[["B", 2, "delete"]], [["B", 1]]])
             if url.path != "/orders" or page not in map(str, range(len(pages))):
                 self.send_error(404)
                 return
@@ -73,6 +77,45 @@ class Interrupted(Exception):
     """Simulated process interruption at a transaction boundary."""
 
 
+def apply_batch(db, case, safe, event):
+    sql = "INSERT INTO orders VALUES (?,?)"
+    if safe or case in ("stale", "late", "delete"):
+        sql += " ON CONFLICT(id) DO UPDATE SET version=excluded.version"
+        if safe:
+            sql += " WHERE excluded.version > orders.version"
+    # Simulate clients that discard updates at or below the previous batch maximum.
+    watermark = None
+    if case == "late" and not safe and event["page"] >= 2:
+        watermark = db.execute("SELECT max(version) FROM orders").fetchone()[0]
+    for item in event["items"]:
+        key, version = item[:2]
+        if item[2:] == ["delete"]:
+            db.execute(
+                "DELETE FROM orders WHERE id=? AND version<=?",
+                (key, version),
+            )
+            if safe:
+                db.execute(
+                    "INSERT INTO tombstones VALUES (?,?) ON CONFLICT(id) DO UPDATE SET version=max(version,excluded.version)",
+                    (key, version),
+                )
+            continue
+        if watermark is not None and version <= watermark:
+            event["outcome"] = "skipped at global watermark"
+            continue
+        if (
+            safe
+            and case == "delete"
+            and db.execute(
+                "SELECT 1 FROM tombstones WHERE id=? AND version>=?",
+                (key, version),
+            ).fetchone()
+        ):
+            event["outcome"] = "ignored pre-deletion replay"
+            continue
+        db.execute(sql, (key, version))
+
+
 def run(case, policy):
     if policy not in POLICIES:
         raise ValueError("Unknown policy")
@@ -83,10 +126,11 @@ def run(case, policy):
         with closing(sqlite3.connect(path)) as db:
             db.executescript("""
                 CREATE TABLE orders(id TEXT, version INTEGER);
+                CREATE TABLE tombstones(id TEXT PRIMARY KEY, version INTEGER);
                 CREATE TABLE checkpoint(page INTEGER);
                 INSERT INTO checkpoint VALUES (0);
             """)
-            if safe or case == "stale":
+            if safe or case in ("stale", "late", "delete"):
                 db.execute("CREATE UNIQUE INDEX identity ON orders(id)")
         for attempt in range(8):
             with closing(sqlite3.connect(path)) as db:
@@ -107,12 +151,7 @@ def run(case, policy):
                             if not safe:
                                 db.commit()
                             raise Interrupted
-                        sql = "INSERT INTO orders VALUES (?,?)"
-                        if safe or case == "stale":
-                            sql += " ON CONFLICT(id) DO UPDATE SET version=excluded.version"
-                            if safe:
-                                sql += " WHERE excluded.version > orders.version"
-                        db.executemany(sql, data["items"])
+                        apply_batch(db, case, safe, event)
                         if case == "retry" and attempt == 0:
                             # A committed batch is replayed after an acknowledgement loss.
                             db.execute("UPDATE checkpoint SET page=?", (page,))
@@ -126,6 +165,10 @@ def run(case, policy):
     expected = [
         {"id": k, "version": v} for k, v in [("A", 2), ("B", 1), ("C", 1), ("D", 1)]
     ]
+    if case == "late":
+        expected[1]["version"] = 2
+    if case == "delete":
+        expected = [row for row in expected if row["id"] != "B"]
     return dict(
         case=case,
         policy=policy,

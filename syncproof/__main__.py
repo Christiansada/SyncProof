@@ -16,8 +16,7 @@ def read_csv(path, key):
         reader = csv.reader(stream, strict=True)
         header = next(reader, [])
         if (
-            not key.strip()
-            or key not in header
+            not set(key).issubset(header)
             or len(set(header)) != len(header)
             or any(not h.strip() for h in header)
         ):
@@ -71,7 +70,12 @@ def main(argv=None):
     check = sub.add_parser("check", help="Compare two UTF-8 CSV snapshots")
     check.add_argument("source", type=Path)
     check.add_argument("destination", type=Path)
-    check.add_argument("--key", required=True)
+    check.add_argument(
+        "--key",
+        required=True,
+        action="append",
+        help="Repeat for each column of a composite identity",
+    )
     for cmd in [demo, check]:
         cmd.add_argument("--format", choices=["text", "json", "html"], default="text")
         cmd.add_argument("--output", type=Path, help="Create a new report file")

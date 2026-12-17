@@ -33,9 +33,11 @@ Open `ties.html` locally and expand **Inspect evidence**. The last command inten
 | ties | Equal sort keys reorder across pages | Requests a unique secondary sort key |
 | retry | First committed batch is replayed | Upserts by ID |
 | crash | Interrupt after saving progress and before writing rows | Commits the checkpoint and data in one SQLite transaction |
+| late | B reaches version 2 after A already reached 2 | Checks versions per order instead of using a global cutoff |
+| delete | An old B arrives after a deletion | Remembers the deletion version and ignores stale replays |
 | stale | A late event carries an older version | Updates only for a higher version |
 
-Each run starts an ephemeral loopback HTTP server and a new temporary SQLite file. The JSON trace records page numbers, delivered [ID, version] pairs and transaction outcomes. In the retry case six rows are delivered and four should remain. In the crash case a controlled exception simulates interruption and the client reconnects. These are deterministic simulations. Stable ordering alone cannot guarantee completeness during concurrent updates.
+Each run starts an ephemeral loopback HTTP server and a new temporary SQLite file. The JSON trace records page numbers, delivered [ID, version] pairs (deletions append a third value, `delete`) and transaction outcomes. In the retry case six rows are delivered and four should remain. In the crash case a controlled exception simulates interruption and the client reconnects. These are deterministic simulations. Stable ordering alone cannot guarantee completeness during concurrent updates.
 
 ## Check your own data
 
@@ -65,6 +67,37 @@ assert result["changed"] == {"A": ["version"]}
 
 Use dictionaries with nonblank string IDs and consistent field types. The Python API uses Python equality. Both the JSON and HTML CLI reports include one result per comparison.
 
+## Multiple stores and SQL adapters
+
+When order numbers repeat across stores, use both columns in the same order on each side.
+
+```sh
+syncproof check examples/stores.csv examples/replica.csv --key store --key id --format json
+```
+
+This example exits 1. Store north is missing order 01 and south has an extra copy.
+In Python pass `key=["store", "id"]`. Composite identities are compact JSON array strings
+such as `["north","01"]`, so punctuation inside a key remains unambiguous.
+Single-column keys keep their original format.
+
+```python
+import sqlite3
+from contextlib import closing
+from syncproof.adapters import SQLSnapshot, reconcile
+
+with closing(sqlite3.connect(":memory:")) as db:
+    source = SQLSnapshot(db, "SELECT 'north' AS store, '01' AS id, 2 AS revision")
+    target = SQLSnapshot(db, "SELECT 'north' AS store, '01' AS id, 1 AS revision")
+    result = reconcile(source, target, ["store", "id"])
+    assert result["changed"] == {'["north","01"]': ["revision"]}
+```
+
+Supply trusted SQL on your own read-only SQLite or DuckDB connections. The adapter executes
+the query directly. You control isolation, cutoffs, aliases, types and connection lifetime.
+A custom adapter implements `rows()` yielding dictionaries. Reading in batches still requires
+memory for the comparison index. The deletion demo assumes ordered versions per ID and
+retains deletion markers for the whole run. It does not model marker expiry.
+
 ## Try an actual dlt load
 
 With Python 3.12, run these commands from the repository root:
@@ -78,6 +111,6 @@ The example loads two synthetic REST pages through a dlt pipeline into temporary
 
 ## Help shape the next release
 
-Start with the [contribution guide](CONTRIBUTING.md). Useful next steps include a late-arriving update fixture, deletion events, composite keys and an adapter interface. Each needs a small example with a known answer. We welcome feedback from people who maintain real connectors. Please share only synthetic records.
+Start with the [contribution guide](CONTRIBUTING.md). Useful next steps include deletion marker expiry, cross-page updates and new snapshot adapters. Each needs a small example with a known answer. We welcome feedback from people who maintain real connectors. Please share only synthetic records.
 
 Maintained by [Christian Sada](https://github.com/Christiansada). Licensed under [Apache-2.0](LICENSE).
