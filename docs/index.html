@@ -2,42 +2,48 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Find missing, duplicate and changed records in data syncs. Explore six failure scenarios and inspect SyncProof JSON locally.">
-<title>SyncProof — Check every record</title>
+<title>SyncProof · Find missing, duplicate and changed records</title>
+<link rel="icon" href="mark.svg">
+<meta name="theme-color" content="#0c141b">
+<meta property="og:title" content="SyncProof · Four orders in. Four orders out. One missing.">
+<meta property="og:description" content="Compare records by key and replay six ways a data sync can go wrong. Try the interactive demo.">
+<meta property="og:image" content="https://christiansada.github.io/SyncProof/social.png">
+<meta property="og:image:alt" content="SyncProof shows how order B arrives twice while C disappears.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css"><script src="dashboard.js" defer></script></head>
 <body>
-<header><a class="logo" href="./"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path d="M3 9h20l-5-5M33 27H13l5 5M9 16l6 6L31 6" fill="none" stroke="currentColor" stroke-width="4"/></svg>SyncProof</a>
-<nav><a href="#lab">Dashboard</a><a href="#start">Install</a><a href="https://github.com/Christiansada/SyncProof">GitHub ↗</a></nav></header>
+<header><a class="logo" href="./"><img src="mark.svg" alt="" width="36" height="36">SyncProof</a>
+<nav><a href="#lab">Dashboard</a><a href="guide.html">Docs</a><a href="https://pypi.org/project/syncproof/">PyPI ↗</a><a href="https://github.com/Christiansada/SyncProof">GitHub ↗</a></nav></header>
 <main>
 <section class="hero">
-<div><small>OPEN SOURCE &nbsp; / &nbsp; DATA RECONCILIATION</small>
-<h1>Four rows in.<br>Four rows out.<br><em>One missing.</em></h1>
-<p>Row counts can hide a broken sync. SyncProof compares records by key so you can see exactly what went missing, changed or arrived twice.</p>
-<a class="cta" href="#lab">Explore the failures ↓</a></div>
-<figure><figcaption>Source <span>Destination</span></figcaption>
+<div><small><a class="version" href="https://github.com/Christiansada/SyncProof/releases/tag/v0.2.0">v0.2.0 ↗</a> &nbsp; OPEN SOURCE · PYTHON 3.11+</small>
+<h1>Four orders in.<br>Four orders out.<br><em>One missing.</em></h1>
+<p>Both systems count four orders. The shipping list has B twice and skips C. SyncProof checks each ID to find missing, repeated and changed records.</p>
+<div class="actions"><a class="cta" href="#lab">Try the dashboard ↓</a><button class="copy" data-copy="pip install syncproof" aria-label="Copy pip install syncproof"><code>pip install syncproof</code> <span>⧉</span></button></div>
+<a class="intro" href="#start">Quickstart →</a></div>
+<figure id="flow"><figcaption>Source <span>Destination</span></figcaption>
 <svg viewBox="0 0 400 300" role="img" aria-label="A, B, C, D become A, B, B, D. Order C is lost and B appears twice.">
 <g fill="none" stroke-width="2"><path stroke="#77edbc" d="M48 42H350M48 114H350M48 258H350"/>
-<path stroke="#ffa287" d="M144 114C225 114 181 186 263 186H350"/><path stroke-dasharray="6 6" stroke="#ffa287" d="M48 186H140"/></g>
+<path class="repair" stroke="#77edbc" d="M48 186H350"/><g class="fault"><path stroke="#ffa287" d="M144 114C225 114 181 186 263 186H350"/><path stroke-dasharray="6 6" stroke="#ffa287" d="M48 186H140"/></g></g>
 <g fill="#77edbc"><circle cx="42" cy="42" r="25"/><circle cx="42" cy="114" r="25"/><circle cx="42" cy="258" r="25"/><circle cx="358" cy="42" r="25"/><circle cx="358" cy="114" r="25"/><circle cx="358" cy="258" r="25"/></g>
-<g fill="#ffa287"><circle cx="42" cy="186" r="25"/><circle cx="358" cy="186" r="25"/><path d="M135 180l12 12m0-12-12 12" stroke="#ffa287" stroke-width="3"/></g>
-<g text-anchor="middle" font-size="21" font-weight="700" fill="#121c23"><text x="42" y="49">A</text><text x="42" y="121">B</text><text x="42" y="193">C</text><text x="42" y="265">D</text><text x="358" y="49">A</text><text x="358" y="121">B</text><text x="358" y="193">B</text><text x="358" y="265">D</text></g>
-<circle class="pulse" cx="358" cy="186" r="31" fill="none" stroke="#ffa287"/></svg>
-<figcaption class="warn">C missing <span>B duplicated</span></figcaption></figure>
+<g class="affected" fill="#ffa287"><circle cx="42" cy="186" r="25"/><circle cx="358" cy="186" r="25"/><path class="fault" d="M135 180l12 12m0-12-12 12" stroke="#ffa287" stroke-width="3"/></g>
+<g text-anchor="middle" font-size="21" font-weight="700" fill="#121c23"><text x="42" y="49">A</text><text x="42" y="121">B</text><text x="42" y="193">C</text><text x="42" y="265">D</text><text x="358" y="49">A</text><text x="358" y="121">B</text><text id="third" x="358" y="193">B</text><text x="358" y="265">D</text></g>
+<circle class="fault pulse" cx="358" cy="186" r="31" fill="none" stroke="#ffa287"/></svg>
+<div class="flow-foot"><span id="verdict" aria-live="polite" class="warn">C missing · B duplicated</span><button id="fix">Show fix →</button></div></figure>
 </section>
-<section id="lab"><small>01 / INTERACTIVE DASHBOARD</small><h2>Inspect a sync</h2>
-<p>Explore recorded synthetic runs or open your own SyncProof JSON. Files stay in this browser. Use reports without sensitive identifiers on shared screens.</p>
+<section id="lab"><small>01 / INTERACTIVE DASHBOARD</small><h2>Where did the sync go wrong?</h2>
+<p>Choose a failure and switch policies to compare two recorded runs. Or open a SyncProof JSON report locally. Your file stays in this browser.</p>
 <div class="bar"><label>Scenario <select id="scenario"></select></label><label>Policy <select id="policy"></select></label>
 <button id="open">Open JSON</button><input hidden type="file" id="file" accept=".json,application/json"><button id="reset">Reset</button></div>
 <p id="error" role="alert"></p>
 <div id="output" aria-live="polite"></div>
-<a href="cases.json" download>Download all 12 recorded runs ↓</a></section>
+<a class="intro" href="guide.html#reports">How to read results →</a> &nbsp; <a href="cases.json" download>Download all 12 recorded runs ↓</a></section>
 <section id="start"><small>02 / GET STARTED</small><h2>Run it locally</h2>
-<p>Use Python 3.11+ in a fresh virtual environment. The core CLI needs no runtime dependencies. This example installs the repository and runs the guarded controls.</p>
-<pre>git clone https://github.com/Christiansada/SyncProof.git
-cd SyncProof
-python -m pip install .
+<p>Install the Python package in a fresh virtual environment. The core command line runs without API keys or third-party libraries.</p>
+<pre>python -m pip install syncproof==0.2.0
 syncproof demo --policy guarded
-syncproof demo --format json &gt; report.json</pre>
-<p>The final command includes six deliberately broken runs, so exit code 1 is expected. Open report.json above to inspect the results.</p>
-<a href="https://github.com/Christiansada/SyncProof#connect-an-mcp-client">Connect an MCP client ↗</a></section>
-</main><footer><a href="https://github.com/Christiansada/SyncProof/blob/main/ROADMAP.md">Roadmap</a><a href="https://github.com/Christiansada/SyncProof/discussions">Community</a><a href="https://github.com/Christiansada/SyncProof/blob/main/LICENSE">Apache 2.0</a></footer>
+syncproof demo --format json --output report.json</pre>
+<p>Expect six passes, then exit code 1. The last command includes six deliberately broken runs. Use a new filename for each report.</p>
+<div class="actions"><a href="guide.html#csv">Compare CSV files →</a><a href="guide.html#sql">Query a database →</a><a href="guide.html#mcp">Connect an MCP client →</a></div></section>
+</main><footer><span>SyncProof · <a href="https://github.com/Christiansada">Christian Sada</a></span><a href="https://github.com/Christiansada/SyncProof/blob/main/ROADMAP.md">Roadmap</a><a href="https://github.com/Christiansada/SyncProof/discussions">Community</a><a href="https://github.com/Christiansada/SyncProof/blob/main/LICENSE">Apache 2.0</a></footer>
 </body></html>

@@ -1,32 +1,38 @@
 # SyncProof
 
+**Check that the right records arrived.** SyncProof compares two snapshots by ID and reports missing records, extra copies, unexpected keys and changed fields. Run it locally with Python 3.11 or later.
+
+[Dashboard](https://christiansada.github.io/SyncProof/#lab) · [User guide](https://christiansada.github.io/SyncProof/guide.html) · [PyPI](https://pypi.org/project/syncproof/) · [Release notes](https://github.com/Christiansada/SyncProof/releases/tag/v0.2.0)
+
+[![SyncProof v0.2.0. Four orders arrive, but B appears twice and C is missing.](https://raw.githubusercontent.com/Christiansada/SyncProof/main/docs/social.png)](https://christiansada.github.io/SyncProof/)
+
 [![Tests](https://github.com/Christiansada/SyncProof/actions/workflows/tests.yml/badge.svg)](https://github.com/Christiansada/SyncProof/actions/workflows/tests.yml)
 [![Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
-**Four orders left the API. Four rows landed in the database. Where is order C?**
+## Install and run
 
-| | First page | Second page | Count |
-|---|---|---|---|
-| Expected | A · B | C · D | 4 |
-| Imported | A · B | **B** · D | 4 |
-
-When sort keys tie, records can change positions between requests. A row count passes. SyncProof identifies the missing key and the extra copy. Use it to check two exports or reproduce sync failures locally before changing a connector.
-
-**Early alpha** · Python 3.11+ · No runtime dependencies for the core CLI · No API keys
-
-## Run the demo
-
-From a fresh virtual environment:
+Use a fresh virtual environment. The core CLI has no third-party runtime dependencies and needs no API keys.
 
 ```sh
-git clone https://github.com/Christiansada/SyncProof.git
-cd SyncProof
-python -m pip install .
+python -m pip install syncproof==0.2.0
 syncproof demo --policy guarded
-syncproof demo --case ties --format html --output ties.html
 ```
 
-Open `ties.html` locally and expand **Inspect evidence**. The last command intentionally returns **1** because it includes the broken control. Use a new output filename for each report. The CLI never overwrites an existing file.
+Expect six lines beginning with `PASS`. To reproduce a failure, run the tied-sort example.
+
+```sh
+syncproof demo --case ties --policy naive --format json --output ties.json
+```
+
+This command exits **1**. The source has A, B, C and D. The destination has A, B, B and D. Both counts equal four, but the report identifies the exact problem.
+
+```json
+{"missing":["C"],"duplicates":{"B":1}}
+```
+
+That excerpt shows one extra copy of B. Open `ties.json` in the [dashboard](https://christiansada.github.io/SyncProof/#lab) or use `--format html --output ties.html` for a standalone report. Use a new output file each time.
+
+## Six reproducible failures
 
 | Scenario | Failure injected | What the guarded client does |
 |---|---|---|
@@ -41,10 +47,10 @@ Each run starts an ephemeral loopback HTTP server and a new temporary SQLite fil
 
 ## Check your own data
 
-Export equivalent source and destination snapshots at the same cutoff. Pick one unique business key. For the included example:
+Export equivalent source and destination snapshots at the same cutoff. Pick one unique business key. Run this against your own files or download [orders.csv](https://raw.githubusercontent.com/Christiansada/SyncProof/v0.2.0/examples/orders.csv) and [import.csv](https://raw.githubusercontent.com/Christiansada/SyncProof/v0.2.0/examples/import.csv) into the current directory.
 
 ```sh
-syncproof check examples/orders.csv examples/import.csv --key id --format json
+syncproof check orders.csv import.csv --key id --format json
 ```
 
 The result includes `"missing": ["C"]` and `"duplicates": {"B": 1}`. The duplicate count means extra copies. Changed keys list differing field names. Unexpected keys exist only in the destination.
@@ -69,7 +75,7 @@ Use dictionaries with nonblank string IDs and consistent field types. The Python
 
 ## Multiple stores and SQL adapters
 
-When order numbers repeat across stores, use both columns in the same order on each side.
+When order numbers repeat across stores, use both columns in the same order on each side. Run the following example from the [repository checkout](https://github.com/Christiansada/SyncProof/tree/v0.2.0).
 
 ```sh
 syncproof check examples/stores.csv examples/replica.csv --key store --key id --format json
@@ -109,19 +115,13 @@ python examples/dlt_duckdb.py
 
 The example loads two synthetic REST pages through a dlt pipeline into temporary DuckDB databases, then reads the stored rows with SQL. The unstable request drops C and repeats B. The stable request preserves all four orders. The fault is in the simulated source ordering. This example makes no claim of a defect in dlt.
 
-## Help shape the next release
-
-Start with the [contribution guide](CONTRIBUTING.md). Useful next steps include deletion marker expiry, cross-page updates and new snapshot adapters. Each needs a small example with a known answer. We welcome feedback from people who maintain real connectors. Please share only synthetic records.
-
-Maintained by [Christian Sada](https://github.com/Christiansada). Licensed under [Apache-2.0](LICENSE).
-
 ## Connect an MCP client
 
-Install the optional server from the checkout in your virtual environment.
+Install the optional server in the same virtual environment.
 
 ```sh
-python -m pip install '.[mcp]'
-syncproof-mcp
+python -m pip install "syncproof[mcp]==0.2.0"
+python -c "import shutil; print(shutil.which('syncproof-mcp'))"
 ```
 
 The server waits for a stdio client. Configure your client to launch the absolute path to the installed executable. For clients using the mcpServers convention, replace the path below.
@@ -137,4 +137,10 @@ The server accepts inline records and built-in scenarios. SQL and file paths rem
 
 ## Inspect a report
 
-Run `syncproof demo --format json > report.json`. The broken controls intentionally produce exit 1. Open the [dashboard](https://christiansada.github.io/SyncProof/#lab) and choose **Open JSON**. Files are read locally in the browser. See the [roadmap](ROADMAP.md) for current work.
+Run `syncproof demo --format json --output report.json`. The broken controls intentionally produce exit 1. Open the [dashboard](https://christiansada.github.io/SyncProof/#lab) and choose **Open JSON**. Files are read locally in the browser. See the [roadmap](ROADMAP.md) for current work.
+
+## Help shape the next release
+
+Start with the [contribution guide](CONTRIBUTING.md). Useful next steps include deletion marker expiry, cross-page updates and new snapshot adapters. Each needs a small example with a known answer. We welcome feedback from people who maintain real connectors. Please share only synthetic records.
+
+Maintained by [Christian Sada](https://github.com/Christiansada). Licensed under [Apache-2.0](LICENSE).

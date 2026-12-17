@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Find missing, duplicate and changed records in data syncs. Explore six failure scenarios and inspect SyncProof JSON locally.">
+<title>SyncProof 0.2.0 · User guide</title>
+<link rel="icon" href="mark.svg">
+<meta name="theme-color" content="#0c141b">
+<meta property="og:title" content="SyncProof · Four orders in. Four orders out. One missing.">
+<meta property="og:description" content="Compare records by key and replay six ways a data sync can go wrong. Try the interactive demo.">
+<meta property="og:image" content="https://christiansada.github.io/SyncProof/social.png">
+<meta property="og:image:alt" content="SyncProof shows how order B arrives twice while C disappears.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<header><a class="logo" href="./"><img src="mark.svg" alt="" width="36" height="36">SyncProof</a>
+<nav><a href="./#lab">Dashboard</a><a href="./#start">Install</a><a href="https://pypi.org/project/syncproof/">PyPI ↗</a><a href="https://github.com/Christiansada/SyncProof">GitHub ↗</a></nav></header>
+<main class="guide"><aside aria-label="On this page">
+<small>GUIDE / v0.2.0</small>
+<a href="#first">First comparison</a><a href="#csv">CSV snapshots</a><a href="#reports">Read a report</a><a href="#sql">Python &amp; SQL</a><a href="#mcp">MCP tools</a><a href="#trouble">Troubleshooting</a>
+</aside><div>
+<section id="first"><small>01 / QUICKSTART</small><h1>Check your first sync</h1>
+<p>Use Python 3.11 or newer in a fresh virtual environment. Run this small experiment with synthetic orders. It starts a temporary local HTTP server and a SQLite database.</p>
+<pre>python -m pip install syncproof==0.2.0
+syncproof demo --case ties --policy naive
+syncproof demo --case ties --policy guarded</pre>
+<p>The naive run exits 1. Both tables have four rows, but B appears twice and C is missing. The guarded run adds a unique tie-breaker to the sort order. It exits 0 with four distinct orders. A stable sort still needs a consistent snapshot if the source changes during a read.</p>
+<a href="./#lab">Explore all six scenarios →</a></section>
+<section id="csv"><small>02 / YOUR DATA</small><h2>Compare two exports</h2>
+<p>Export the same columns at the same cutoff. Save the original as <code>source.csv</code> and the imported rows as <code>target.csv</code>. Here is a complete example you can run from a terminal with Python.</p>
+<pre>python -c "from pathlib import Path; Path('source.csv').open('x').write('id,qty\nA,2\nB,1\nC,1\nD,1\n')"
+python -c "from pathlib import Path; Path('target.csv').open('x').write('id,qty\nA,2\nB,1\nB,1\nD,1\n')"
+syncproof check source.csv target.csv --key id --format json --output orders.json</pre>
+<p>Use UTF-8 and unique headers. CSV values are exact strings, so 01 differs from 1. Each source key must be unique. Repeated destination keys appear as extra copies. Row and column order may differ.</p>
+<p>If order IDs repeat across stores, include a store column in both files and use <code>--key store --key id</code>. SyncProof represents each pair as a JSON array string, for example <code>["north","01"]</code>.</p></section>
+<section id="reports"><small>03 / EVIDENCE</small><h2>Read a report</h2>
+<p>Choose <strong>Open JSON</strong> on the <a href="./#lab">dashboard</a> and select orders.json. The viewer reads up to 100 results in a JSON array, with a file limit of 2 MB. The browser processes your file locally. Reports can reveal identifiers and column names.</p>
+<dl><dt>Missing</dt><dd>Source keys absent from the destination. Here, C.</dd>
+<dt>Extra copies</dt><dd>Copies beyond the first occurrence of each destination key. Two rows for B count as one extra.</dd>
+<dt>Changed</dt><dd>Shared keys whose fields differ. Inspect the evidence for the names of affected columns.</dd>
+<dt>Unexpected</dt><dd>Keys found only in the destination.</dd></dl>
+<p>For a standalone report, use <code>--format html --output comparison.html</code>. Keep the file private. A match applies only to the fields and rows compared.</p></section>
+<section id="sql"><small>04 / INTEGRATIONS</small><h2>Python and SQL</h2>
+<p>Use <code>compare</code> with dictionaries or <code>SQLSnapshot</code> with SQLite and DuckDB. This example runs entirely in memory.</p>
+<pre>import sqlite3
+from contextlib import closing
+from syncproof.adapters import SQLSnapshot, reconcile
+
+with closing(sqlite3.connect(":memory:")) as db:
+    before = SQLSnapshot(db, "SELECT 'A' AS id, 2 AS qty")
+    after = SQLSnapshot(db, "SELECT 'A' AS id, 1 AS qty")
+    report = reconcile(before, after, "id")
+    assert report["changed"] == {"A": ["qty"]}</pre>
+<p>Use trusted SQL and read-only connections for real data. Align field types, use nonblank string keys and control transaction boundaries yourself. The comparison index must fit in memory. For DuckDB, install the duckdb package and pass a DuckDB connection to the same adapter.</p>
+<a href="https://github.com/Christiansada/SyncProof/blob/v0.2.0/examples/dlt_duckdb.py">Read the dlt and DuckDB example ↗</a></section>
+<section id="mcp"><small>05 / OPTIONAL SERVER</small><h2>Connect an MCP client</h2>
+<p>Install the extra, then find the executable inside the active environment.</p>
+<pre>python -m pip install "syncproof[mcp]==0.2.0"
+python -c "import shutil; print(shutil.which('syncproof-mcp'))"</pre>
+<p>For clients using the mcpServers convention, replace the path below with the printed path. The client starts the server over standard input and output.</p>
+<pre>{"mcpServers":{"syncproof":{"command":"/path/to/syncproof-mcp"}}}</pre>
+<dl><dt>replay_failure</dt><dd>Try <code>{"case":"delete","policy":"naive"}</code>. B returns after deletion. Change the policy to <code>guarded</code> and B stays deleted.</dd>
+<dt>compare_snapshots</dt><dd>Try <code>{"expected":[{"id":"A"}],"actual":[],"keys":["id"]}</code>. Expect one missing ID. Supply strings, up to 500 rows per side, 64 columns per row and eight key columns. Names are limited to 128 characters and values to 1,024.</dd></dl>
+<p>Use synthetic inputs. Your client may retain requests and results. The tools accept inline records and built-in scenarios only.</p></section>
+<section id="trouble"><small>06 / TROUBLESHOOTING</small><h2>Understand exit codes</h2>
+<dl><dt>0 · Match</dt><dd>All comparisons passed.</dd><dt>1 · Mismatch</dt><dd>Inspect the report. Running both policies intentionally includes failing controls.</dd><dt>2 · Invalid request or file error</dt><dd>Check header names, key values, file paths and permissions. Choose a new output filename each time.</dd></dl>
+<a href="https://github.com/Christiansada/SyncProof/issues/new/choose">Report a reproducible issue ↗</a></section>
+</div></main><footer><span>SyncProof · <a href="https://github.com/Christiansada">Christian Sada</a></span><a href="https://github.com/Christiansada/SyncProof/blob/main/ROADMAP.md">Roadmap</a><a href="https://github.com/Christiansada/SyncProof/discussions">Community</a><a href="https://github.com/Christiansada/SyncProof/blob/main/LICENSE">Apache 2.0</a></footer>
+</body></html>
