@@ -1,0 +1,83 @@
+# SyncProof
+
+[![Tests](https://github.com/Christiansada/SyncProof/actions/workflows/tests.yml/badge.svg)](https://github.com/Christiansada/SyncProof/actions/workflows/tests.yml)
+[![Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+
+**Four orders left the API. Four rows landed in the database. Where is order C?**
+
+| | First page | Second page | Count |
+|---|---|---|---|
+| Expected | A · B | C · D | 4 |
+| Imported | A · B | **B** · D | 4 |
+
+When sort keys tie, records can change positions between requests. A row count passes. SyncProof identifies the missing key and the extra copy. Use it to check two exports or reproduce sync failures locally before changing a connector.
+
+**Early alpha** · Python 3.11+ · No runtime dependencies for the core CLI · No API keys
+
+## Run the demo
+
+From a fresh virtual environment:
+
+```sh
+git clone https://github.com/Christiansada/SyncProof.git
+cd SyncProof
+python -m pip install .
+syncproof demo --policy guarded
+syncproof demo --case ties --format html --output ties.html
+```
+
+Open `ties.html` locally and expand **Inspect evidence**. The last command intentionally returns **1** because it includes the broken control. Use a new output filename for each report. The CLI never overwrites an existing file.
+
+| Scenario | Failure injected | What the guarded client does |
+|---|---|---|
+| ties | Equal sort keys reorder across pages | Requests a unique secondary sort key |
+| retry | First committed batch is replayed | Upserts by ID |
+| crash | Interrupt after saving progress and before writing rows | Commits the checkpoint and data in one SQLite transaction |
+| stale | A late event carries an older version | Updates only for a higher version |
+
+Each run starts an ephemeral loopback HTTP server and a new temporary SQLite file. The JSON trace records page numbers, delivered [ID, version] pairs and transaction outcomes. In the retry case six rows are delivered and four should remain. In the crash case a controlled exception simulates interruption and the client reconnects. These are deterministic simulations. Stable ordering alone cannot guarantee completeness during concurrent updates.
+
+## Check your own data
+
+Export equivalent source and destination snapshots at the same cutoff. Pick one unique business key. For the included example:
+
+```sh
+syncproof check examples/orders.csv examples/import.csv --key id --format json
+```
+
+The result includes `"missing": ["C"]` and `"duplicates": {"B": 1}`. The duplicate count means extra copies. Changed keys list differing field names. Unexpected keys exist only in the destination.
+
+- **0** — all comparisons match. **1** — a mismatch was found. **2** — invalid arguments, malformed input or a file error.
+- UTF-8 CSV with matching, unique headers. Row and column order may differ. Values are exact strings, so 01 and 1 differ. Empty keys and repeated source keys are rejected.
+- Snapshots must fit in memory. Reports contain keys and column names. Treat them as potentially sensitive and keep them out of public CI logs.
+- Comparing snapshots cannot identify the cause of a discrepancy or prove what happened between snapshots.
+
+## Use the Python API
+
+```python
+from syncproof import compare
+
+expected = [{"id": "A", "version": 2}]
+stored = [{"id": "A", "version": 1}]
+result = compare(expected, stored, key="id")
+assert result["changed"] == {"A": ["version"]}
+```
+
+Use dictionaries with nonblank string IDs and consistent field types. The Python API uses Python equality. Both the JSON and HTML CLI reports include one result per comparison.
+
+## Try an actual dlt load
+
+With Python 3.12, run these commands from the repository root:
+
+```sh
+python -m pip install '.[demo]'
+python examples/dlt_duckdb.py
+```
+
+The example loads two synthetic REST pages through a dlt pipeline into temporary DuckDB databases, then reads the stored rows with SQL. The unstable request drops C and repeats B. The stable request preserves all four orders. The fault is in the simulated source ordering. This example makes no claim of a defect in dlt.
+
+## Help shape the next release
+
+Start with the [contribution guide](CONTRIBUTING.md). Useful next steps include a late-arriving update fixture, deletion events, composite keys and an adapter interface. Each needs a small example with a known answer. We welcome feedback from people who maintain real connectors. Please share only synthetic records.
+
+Maintained by [Christian Sada](https://github.com/Christiansada). Licensed under [Apache-2.0](LICENSE).

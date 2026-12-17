@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "syncproof"
+version = "0.1.0a1"
+description = "Replay connector failures and reconcile source and destination snapshots"
+requires-python = ">=3.11"
+readme = "README.md"
+license = "Apache-2.0"
+authors = [{name="Christian Sada"}]
+
+[project.scripts]
+syncproof = "syncproof.__main__:main"
+
+[tool.setuptools]
+packages = ["syncproof"]
+
+[project.optional-dependencies]
+demo = ["dlt[duckdb]==1.33.0","duckdb==2.0.1"]
