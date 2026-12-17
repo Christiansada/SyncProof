@@ -9,6 +9,7 @@ import dlt
 import duckdb
 
 from syncproof import compare
+from syncproof.adapters import SQLSnapshot
 from syncproof.lab import fetch, source
 
 
@@ -37,9 +38,9 @@ def check_order(order):
             orders(address, order), table_name="orders", write_disposition="append"
         )
         with duckdb.connect(path) as db:
-            rows = db.execute("SELECT id, version FROM demo.orders").fetchall()
+            rows = list(SQLSnapshot(db, "SELECT id, version FROM demo.orders").rows())
         expected = [{"id": k, "version": v} for k, v in zip("ABCD", [2, 1, 1, 1])]
-        return compare(expected, [{"id": k, "version": v} for k, v in rows], "id")
+        return compare(expected, rows, "id")
 
 
 if __name__ == "__main__":

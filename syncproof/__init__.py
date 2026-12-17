@@ -1,16 +1,29 @@
-"""Reconcile snapshots using a single unique business key."""
+"""Reconcile snapshots using one or more key columns."""
 
+import json
 from collections import Counter
 
 
-def compare(expected, actual, key: str) -> dict:
+def compare(expected, actual, key: str | list[str] | tuple[str, ...]) -> dict:
     """Compare iterables of dictionaries. Report keys and field names only."""
 
+    columns = (key,) if isinstance(key, str) else tuple(key)
+    if (
+        not columns
+        or any(not isinstance(c, str) or not c.strip() for c in columns)
+        or len(set(columns)) != len(columns)
+    ):
+        raise ValueError("Select distinct, nonblank key columns")
+
     def identity(row):
-        value = row.get(key)
-        if not isinstance(value, str) or not value.strip():
+        values = [row.get(c) for c in columns]
+        if any(not isinstance(value, str) or not value.strip() for value in values):
             raise ValueError("Every row needs a nonblank string key")
-        return value
+        return (
+            values[0]
+            if len(values) == 1
+            else json.dumps(values, separators=(",", ":"), ensure_ascii=False)
+        )
 
     source = {}
     for row in expected:
