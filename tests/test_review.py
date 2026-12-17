@@ -54,3 +54,22 @@ class Review(unittest.TestCase):
         ]:
             with self.assertRaises(ValueError):
                 verify(invalid)
+
+    def test_model_sees_only_categories_and_cannot_write_prose(self):
+        from maintenance.local_review import recommendations
+
+        diff = "+++ b/syncproof/a.py\n@@ -0,0 +1,2 @@\n+db.commit() # private\n+db.commit()"
+        inputs = []
+
+        def choose(rule):
+            inputs.append(rule)
+            return rule
+
+        output = list(recommendations(diff, choose))
+        self.assertEqual(inputs, ["transaction"])
+        self.assertEqual(len(output), 2)
+        self.assertNotIn("private", str(output))
+        for invalid in ("identity", "abstain", "transaction @someone"):
+            self.assertEqual(
+                list(recommendations(diff, lambda _, value=invalid: value)), []
+            )

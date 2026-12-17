@@ -45,3 +45,35 @@ Open the pull request's Checks tab, then view the Actions run summary.
 - **Maintainer** suggests which reproduction to request and flags core changes without changed tests. Issue summaries run once this workflow is on the default branch.
 
 The two advisory roles use fixed rules. They cannot approve, edit or merge a pull request. They do not post issue comments. Every output from a contributor-controlled workflow requires inspection, especially when the PR changes the workflow itself.
+
+### Optional private test suggestions
+
+Run from a trusted checkout only. Keep the checkout on reviewed maintainer code and pipe in a patch as data.
+The optional OpenHands SDK adapter asks a small local model to choose a regression test from four fixed options.
+Only an operation category and a fixed menu reach the model. Source text, credentials, contributor text and paths stay out of the request.
+A disagreement or unrecognized answer yields no recommendation. A suggestion may already have test coverage.
+No model is needed for Actions or the CLI.
+
+Using a fresh project-specific directory beside this checkout, with uv, curl and Ollama installed:
+
+```sh
+mkdir -p ../Delivery/ollama-home ../Delivery/sdk-home
+uv venv --python 3.12 ../Delivery/review-env
+uv pip install --python ../Delivery/review-env/bin/python openhands-sdk==1.73.0
+```
+
+In a separate terminal from this checkout, start the dedicated server:
+
+```sh
+HOME="$PWD/../Delivery/ollama-home" OLLAMA_MODELS="$PWD/../Delivery/ollama-home/models" OLLAMA_NO_CLOUD=1 OLLAMA_HOST=127.0.0.1:19347 ollama serve
+```
+
+Once that server is listening, download the model with
+`OLLAMA_HOST=127.0.0.1:19347 ollama pull qwen2.5-coder:0.5b`.
+Stop that server with Ctrl-C. For subsequent reviews the script manages its own process.
+
+```sh
+gh pr diff 1 --repo Christiansada/SyncProof | maintenance/review-local.sh
+```
+
+Replace 1 with the PR number. Review the results privately. The helper does not comment, execute patches, approve, merge or publish releases.

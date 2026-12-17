@@ -74,3 +74,26 @@ class Contract(unittest.TestCase):
         self.assertEqual(result["destination"], 3)
         self.assertEqual(result["requests"], 4)
         self.assertTrue(result["ok"])
+
+    def test_newer_recreation_survives_old_deletion(self):
+        from syncproof.lab import apply_batch
+
+        with closing(sqlite3.connect(":memory:")) as db:
+            db.executescript("""
+                CREATE TABLE orders(id TEXT PRIMARY KEY, version INTEGER);
+                CREATE TABLE tombstones(id TEXT PRIMARY KEY, version INTEGER);
+            """)
+            for item, expected in [
+                (["B", 1], [("B", 1)]),
+                (["B", 3, "delete"], []),
+                (["B", 2, "delete"], []),
+                (["B", 3], []),
+                (["B", 4], [("B", 4)]),
+                (["B", 3, "delete"], [("B", 4)]),
+                (["B", 1], [("B", 4)]),
+            ]:
+                with db:
+                    apply_batch(db, "delete", True, {"items": [item]})
+                self.assertEqual(
+                    db.execute("SELECT * FROM orders").fetchall(), expected
+                )

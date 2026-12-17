@@ -1,6 +1,6 @@
 ---
 name: SyncProof adapter
-about: Propose a adapter change using synthetic data
+about: Propose an adapter change using synthetic data
 ---
 
 Which source and destination are involved? How are keys, types and snapshot boundaries mapped?
