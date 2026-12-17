@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Find missing, duplicate and changed records in data syncs. Explore six failure scenarios and inspect SyncProof JSON locally.">
-<title>SyncProof 0.2.0 · User guide</title>
+<title>SyncProof 0.2.1 · User guide</title>
 <link rel="icon" href="mark.svg">
 <meta name="theme-color" content="#0c141b">
 <meta property="og:title" content="SyncProof · Four orders in. Four orders out. One missing.">
@@ -15,12 +15,12 @@
 <header><a class="logo" href="./"><img src="mark.svg" alt="" width="36" height="36">SyncProof</a>
 <nav><a href="./#lab">Dashboard</a><a href="./#start">Install</a><a href="https://pypi.org/project/syncproof/">PyPI ↗</a><a href="https://github.com/Christiansada/SyncProof">GitHub ↗</a></nav></header>
 <main class="guide"><aside aria-label="On this page">
-<small>GUIDE / v0.2.0</small>
+<small>GUIDE / v0.2.1</small>
 <a href="#first">First comparison</a><a href="#csv">CSV snapshots</a><a href="#reports">Read a report</a><a href="#sql">Python &amp; SQL</a><a href="#mcp">MCP tools</a><a href="#trouble">Troubleshooting</a>
 </aside><div>
 <section id="first"><small>01 / QUICKSTART</small><h1>Check your first sync</h1>
 <p>Use Python 3.11 or newer in a fresh virtual environment. Run this small experiment with synthetic orders. It starts a temporary local HTTP server and a SQLite database.</p>
-<pre>python -m pip install syncproof==0.2.0
+<pre>python -m pip install syncproof==0.2.1
 syncproof demo --case ties --policy naive
 syncproof demo --case ties --policy guarded</pre>
 <p>The naive run exits 1. Both tables have four rows, but B appears twice and C is missing. The guarded run adds a unique tie-breaker to the sort order. It exits 0 with four distinct orders. A stable sort still needs a consistent snapshot if the source changes during a read.</p>
@@ -51,10 +51,10 @@ with closing(sqlite3.connect(":memory:")) as db:
     report = reconcile(before, after, "id")
     assert report["changed"] == {"A": ["qty"]}</pre>
 <p>Use trusted SQL and read-only connections for real data. Align field types, use nonblank string keys and control transaction boundaries yourself. The comparison index must fit in memory. For DuckDB, install the duckdb package and pass a DuckDB connection to the same adapter.</p>
-<a href="https://github.com/Christiansada/SyncProof/blob/v0.2.0/examples/dlt_duckdb.py">Read the dlt and DuckDB example ↗</a></section>
+<a href="https://github.com/Christiansada/SyncProof/blob/v0.2.1/examples/dlt_duckdb.py">Read the dlt and DuckDB example ↗</a></section>
 <section id="mcp"><small>05 / OPTIONAL SERVER</small><h2>Connect an MCP client</h2>
 <p>Install the extra, then find the executable inside the active environment.</p>
-<pre>python -m pip install "syncproof[mcp]==0.2.0"
+<pre>python -m pip install "syncproof[mcp]==0.2.1"
 python -c "import shutil; print(shutil.which('syncproof-mcp'))"</pre>
 <p>For clients using the mcpServers convention, replace the path below with the printed path. The client starts the server over standard input and output.</p>
 <pre>{"mcpServers":{"syncproof":{"command":"/path/to/syncproof-mcp"}}}</pre>
