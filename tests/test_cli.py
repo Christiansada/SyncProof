@@ -51,6 +51,43 @@ class CLI(unittest.TestCase):
             ],
         )
 
+    def test_csv_quoted_multiline_field_with_reordered_columns(self):
+        with TemporaryDirectory() as temp:
+            source = Path(temp) / "source.csv"
+            destination = Path(temp) / "destination.csv"
+            original = "North hall,\nlevel 2"
+            edited = "North hall,level 2"
+            source.write_text(
+                f'id,note,status\nA1,"{original}",ready\n', encoding="utf-8"
+            )
+            command = ["check", source, destination, "--key", "id", "--format", "json"]
+
+            for value, status, changed in (
+                (original, 0, {}),
+                (edited, 1, {"A1": ["note"]}),
+            ):
+                with self.subTest(status=status):
+                    destination.write_text(
+                        f'status,id,note\nready,A1,"{value}"\n', encoding="utf-8"
+                    )
+                    report = self.call(*command, status=status)
+                    self.assertEqual(
+                        json.loads(report),
+                        [
+                            {
+                                "ok": status == 0,
+                                "expected": 1,
+                                "destination": 1,
+                                "missing": [],
+                                "duplicates": {},
+                                "unexpected": [],
+                                "changed": changed,
+                            }
+                        ],
+                    )
+                    self.assertNotIn("North hall", report)
+                    self.assertNotIn("level 2", report)
+
     def test_input_and_output(self):
         with TemporaryDirectory() as temp:
             a, b, out = [Path(temp) / n for n in ("source", "destination", "output")]
