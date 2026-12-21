@@ -2,6 +2,14 @@
 
 Start a discussion in a GitHub issue before adding a new dependency or changing the comparison contract. Check for existing work first. Small documentation fixes can go straight to a pull request.
 
+## Pick a roadmap issue
+
+1. Choose an [unassigned task](https://github.com/Christiansada/SyncProof/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22ready%20for%20contribution%22%20no%3Aassignee). The `planned` label means a design decision or dependency is still open. Discussion is welcome on those issues.
+2. Check for a linked pull request and recent comments. Describe your approach and one test case, then wait for a maintainer to assign the issue before coding.
+3. Open a focused pull request linking the issue. Include the commands you ran, results and any limitations. If you need to step away, leave a progress note so another contributor can continue.
+
+Maintainers move a planned issue to `ready for contribution` and add `help wanted` once its prerequisites are met. Assignment reserves the work. Automated checks advise reviewers. A maintainer makes the final decision.
+
 ## Run the core tests
 
 From the repository root in a Python 3.11+ virtual environment:

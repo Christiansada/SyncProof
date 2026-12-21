@@ -9,6 +9,12 @@
 [![Tests](https://github.com/Christiansada/SyncProof/actions/workflows/tests.yml/badge.svg)](https://github.com/Christiansada/SyncProof/actions/workflows/tests.yml)
 [![Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](https://github.com/Christiansada/SyncProof/blob/main/LICENSE)
 
+## Contributors wanted
+
+Which copy of a spreadsheet should you keep? We’re looking for help with **Version Intelligence**, starting with missing values, duplicate files and IDs that appear in only one export. You can also contribute a tutorial or a reproducible benchmark.
+
+[Find an unassigned task](https://github.com/Christiansada/SyncProof/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22ready%20for%20contribution%22%20no%3Aassignee) · [See the roadmap](https://github.com/Christiansada/SyncProof/blob/main/ROADMAP.md) · [How to contribute](https://github.com/Christiansada/SyncProof/blob/main/CONTRIBUTING.md)
+
 ## Install and run
 
 Use a fresh virtual environment. The core CLI has no third-party runtime dependencies and needs no API keys.
