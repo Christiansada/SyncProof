@@ -47,7 +47,9 @@ def fetch_pages(
             break
 
         next_token = page.get("next_token")
-        if next_token is None or (isinstance(next_token, str) and not next_token.strip()):
+        if next_token is None or (
+            isinstance(next_token, str) and not next_token.strip()
+        ):
             break
         token = next_token
 
