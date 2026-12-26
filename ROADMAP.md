@@ -20,7 +20,11 @@ These are proposed scopes. [GitHub milestones](https://github.com/Christiansada/
 
 ## Where to start
 
-[Browse unassigned tasks](https://github.com/Christiansada/SyncProof/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22ready%20for%20contribution%22%20no%3Aassignee) and follow the [contribution guide](CONTRIBUTING.md). For connector work, see the [empty-page recovery fixture](https://github.com/Christiansada/SyncProof/issues/3). Share synthetic data only.
+[Browse unassigned tasks](https://github.com/Christiansada/SyncProof/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22ready%20for%20contribution%22%20no%3Aassignee) and follow the [contribution guide](CONTRIBUTING.md). For connector work, see the [empty-page recovery fixture](https://github.com/Christiansada/SyncProof/pull/33). Share synthetic data only.
+
+## Merged on main since v0.2.1
+
+Contributors added [duplicate file detection](https://github.com/Christiansada/SyncProof/pull/30), [field completeness checks](https://github.com/Christiansada/SyncProof/pull/31), [a comparison benchmark](https://github.com/Christiansada/SyncProof/pull/32) and [pagination tests](https://github.com/Christiansada/SyncProof/pull/33). Use the source checkout for these additions.
 
 ## Already available
 

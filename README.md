@@ -11,7 +11,7 @@
 
 ## Contributors wanted
 
-Which copy of a spreadsheet should you keep? We’re looking for help with **Version Intelligence**, starting with missing values, duplicate files and IDs that appear in only one export. You can also contribute a tutorial or a reproducible benchmark.
+Which copy of a spreadsheet should you keep? Help us compare versions without losing records. For a first contribution, [show how two files with the same row count can hide a missing order](https://github.com/Christiansada/SyncProof/issues/13). Check the issue for current availability.
 
 [Find an unassigned task](https://github.com/Christiansada/SyncProof/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22ready%20for%20contribution%22%20no%3Aassignee) · [See the roadmap](https://github.com/Christiansada/SyncProof/blob/main/ROADMAP.md) · [How to contribute](https://github.com/Christiansada/SyncProof/blob/main/CONTRIBUTING.md)
 

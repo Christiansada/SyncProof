@@ -8,7 +8,7 @@ Start a discussion in a GitHub issue before adding a new dependency or changing 
 2. Check for a linked pull request and recent comments. Describe your approach and one test case, then wait for a maintainer to assign the issue before coding.
 3. Open a focused pull request linking the issue. Include the commands you ran, results and any limitations. If you need to step away, leave a progress note so another contributor can continue.
 
-Maintainers move a planned issue to `ready for contribution` and add `help wanted` once its prerequisites are met. Assignment reserves the work. Automated checks advise reviewers. A maintainer makes the final decision.
+Maintainers move a planned issue to `ready for contribution` and add `help wanted` once its prerequisites are met. Assignment reserves the work. Maintainer automation can review and merge narrowly scoped contributions after required checks pass. Other changes need manual review.
 
 ## Run the core tests
 
